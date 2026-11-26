@@ -11,7 +11,7 @@ curl -fsSL "https://codeload.github.com/XanderPSON/bonsplit/tar.gz/$bonsplit_rev
 echo '6f57aa00b36bd1d129b5593a1c219385f2c64156beae71369738308e96813dde  bonsplit.tar.gz' | shasum -a 256 --check --status
 tar -xzf bonsplit.tar.gz
 mv "bonsplit-$bonsplit_rev" bonsplit
-cp "$proof_dir/ForkSplitTests.swift" bonsplit/Tests/BonsplitTests/
+cp "$proof_dir/ForkSplitTests.swift" "$proof_dir/ForkOrderTests.swift" bonsplit/Tests/BonsplitTests/
 for file in TabAgentStatusIndicator.swift Workspace.swift Sidebar/SidebarCompactStatusGlyph.swift; do
   curl -fsSL "https://raw.githubusercontent.com/manaflow-ai/cmux/$cmux_rev/Sources/$file" -o "$(basename "$file")"
 done
@@ -43,5 +43,5 @@ enum SidebarCompactStatusGlyph {
 PY
 env -u CMUX_SOCKET_PATH -u CMUX_WORKSPACE_ID -u CMUX_SURFACE_ID \
   PROOF_PNG="$fixture_dir/split.png" swift test --package-path bonsplit --scratch-path .build-bonsplit \
-  -j 4 --filter 'ForkSplitTests|TabStatusIndicatorTests'
+  -j 4 --filter 'ForkOrderTests|ForkSplitTests|TabStatusIndicatorTests'
 printf 'Offscreen Bonsplit render: %s/split.png\n' "$fixture_dir"

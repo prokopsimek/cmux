@@ -1,0 +1,5 @@
+Test Case '-[BonsplitTests.ForkOrderTests testReorderingInTheOtherPaneChangesSelectionAndManualOrder]' started.
+Test Case '-[BonsplitTests.ForkOrderTests testReorderingInTheOtherPaneChangesSelectionAndManualOrder]' passed (0.003 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.003 (0.009) seconds
