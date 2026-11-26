@@ -822,7 +822,7 @@ final class TerminalDemoDriver {
             let columns = model.controller?.appliedHostColumns ?? -1
             note("a.\(stage).mac\(mac?.ptyResizes ?? -1).cl\(mac?.claimChanges ?? -1).rb\(mac?.replayBytes ?? -1)"
                 + ".st\(model.settleMs).uf\(model.unsettledTUIFrames).zg\(model.zoomGestures)"
-                + ".zs\(Int((model.zoomScale * 100).rounded())).cols\(columns)")
+                + ".zs\(Int((model.zoomScale * 100).rounded())).cols\(columns).tl\(model.attachTimeline)")
         }
         func settle(_ stage: String, timeout: Double) async {
             var waited = 0.0

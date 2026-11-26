@@ -77,6 +77,46 @@ final class TerminalProjectionUITests: XCTestCase {
     /// Leo, 2026-11-17: "Surely we can just calculate a f***ing terminal and
     /// resize whatever needs exceptions when it comes / Fall back if need be".
     ///
+    /// Ask d004b6e122 ("the gosh darn loading of everything needs to be FASTER"): where
+    /// the first attach's time goes on the phone. Launches the `altproj` demo
+    /// `CMUX_ATTACH_RUNS` times (default 5) and prints each attach's stages in ms
+    /// since the page loaded (`TerminalViewController.markAttach`):
+    /// `ATTACHTIMELINE run=N load-0_layout-.._right-..`.
+    @MainActor
+    func testAttachTimeline() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let runs = Int(ProcessInfo.processInfo.environment["CMUX_ATTACH_RUNS"] ?? "") ?? 5
+        var lines: [String] = []
+        for run in 1...max(1, runs) {
+            let app = XCUIApplication()
+            app.launchEnvironment["CMUX_MOBILE_MOCK_AUTH"] = "1"
+            app.launchArguments += ["-cmuxMobile.setupComplete", "YES", "-CmuxMobileTerminalDemo", "-CmuxMobileTerminalDemoEmbedded",
+                                    "-CmuxMobileTerminalDemoPhases", "altproj", "-cmuxMobile.settings.terminalZoomFullScreenApps", "YES"]
+            app.launch()
+            let probe = app.staticTexts["debug.terminal-demo"]
+            XCTAssertTrue(probe.waitForExistence(timeout: 30), "the terminal demo's step label")
+            let deadline = Date().addingTimeInterval(30)
+            var timeline = ""
+            while Date() < deadline {
+                let parts = probe.label.split(separator: ".")
+                if parts.count > 1, parts[1] == "attach" || parts[1] == "gestures",
+                   let tl = parts.first(where: { $0.hasPrefix("tl") }) {
+                    timeline = String(tl.dropFirst(2))
+                    if timeline.contains("right-") || timeline.contains("timeout-") { break }
+                }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+            let line = "ATTACHTIMELINE run=\(run) \(timeline)"
+            print(line)
+            lines.append(line)
+            app.terminate()
+        }
+        let attachment = XCTAttachment(string: lines.joined(separator: "\n"))
+        attachment.name = "attach-timeline"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// The demo's `altproj` phase: htop already running in a Mac pane of
     /// 120x40 that answers a claim 60 ms later. The phone attaches into it,
     /// is rotated, pinched and double tapped, and shows and hides the
@@ -148,6 +188,9 @@ final class TerminalProjectionUITests: XCTestCase {
         var rows: [(String, Alt)] = []
         guard let attached = wait(for: "attach") else { return XCTFail("htop never settled: \(probe.label)") }
         rows.append(("attach into htop", attached))
+        if let timeline = probe.label.split(separator: ".").first(where: { $0.hasPrefix("tl") }) {
+            print("projection ui: altproj: attach timeline \(timeline.dropFirst(2))")
+        }
         shot("attach-fit-width")
         var last = attached
         func step(_ name: String) {

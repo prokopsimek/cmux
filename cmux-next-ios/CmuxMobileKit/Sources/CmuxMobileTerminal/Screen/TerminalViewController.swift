@@ -565,6 +565,10 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        #if DEBUG
+        attachLoadedAt = CACurrentMediaTime()
+        markAttach("load")
+        #endif
         view.backgroundColor = terminalBackground
         // Chrome, glass and the keyboard follow the terminal theme (its Mac's look).
         overrideUserInterfaceStyle = terminalInterfaceStyle
@@ -1079,6 +1083,23 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
     /// first start on) is counted in ``TerminalModel/unsettledTUIFrames``.
     private var settleProbe: (link: CADisplayLink, start: CFTimeInterval?)?
 
+    /// DEBUG (ask d004b6e122, "the gosh darn loading of everything needs to be FASTER"):
+    /// the first attach's stages, each the first time it happened, in ms since `viewDidLoad`
+    /// (`load-0_layout-12_start-30_...`, ``TerminalModel/attachTimeline``). Frozen at the
+    /// settle probe's first answer; logged then.
+    private var attachMarks: [(stage: String, ms: Int)] = []
+    private var attachLoadedAt: CFTimeInterval = 0
+    private var attachMarksDone = false
+
+    func markAttach(_ stage: String) {
+        guard !attachMarksDone, attachLoadedAt > 0, !attachMarks.contains(where: { $0.stage == stage }) else { return }
+        attachMarks.append((stage, Int(((CACurrentMediaTime() - attachLoadedAt) * 1000).rounded())))
+        model.attachTimeline = attachMarks.map { "\($0.stage)-\($0.ms)" }.joined(separator: "_")
+        guard stage == "right" || stage == "timeout" else { return }
+        attachMarksDone = true
+        sizingLog.notice("attach timeline: \(self.model.attachTimeline, privacy: .public)")
+    }
+
     func startSettleProbe() {
         model.settleMs = -1
         if let probe = settleProbe {
@@ -1097,6 +1118,9 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
 
     private func settleProbeTick(_ link: CADisplayLink) {
         guard let probe = settleProbe, probe.link === link, view.window != nil || probe.start != nil else { return }
+        markAttach("tick")
+        if view.window != nil { markAttach("window") }
+        if !(freezeView != nil || replayGate.isReplaying || !output.isEmpty || feedInFlight) { markAttach("clear") }
         let pending = freezeView != nil || replayGate.isReplaying || !output.isEmpty || feedInFlight
         let final = model.demoFinalColumns?()
         let right = model.isTUI && !pending && final != nil && final == appliedHostColumns
@@ -1110,6 +1134,7 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
         let elapsed = link.timestamp - start
         guard right || elapsed > 5 else { return }
         model.settleMs = right ? Int((max(0, elapsed) * 1000).rounded()) : -2
+        markAttach(right ? "right" : "timeout")
         sizingLog.notice("settle probe: full-screen app right after \(self.model.settleMs, privacy: .public) ms")
         settleProbe = (link, nil)
     }
@@ -1781,8 +1806,14 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
         }
         keyboardDock.refresh()
         measured("layout-terminal") { layoutTerminal() }
+        #if DEBUG
+        if !started { markAttach("layout") }
+        #endif
         if !started, surface.surface != nil, cell.height > 0 {
             started = true
+            #if DEBUG
+            markAttach("start")
+            #endif
             // The page as last seen, fed first (the output queue is ordered): the surface is
             // live before the attach, scrolls and takes keys (they wait for it). The Mac's
             // replay, a full reset first, replaces it.
@@ -1793,6 +1824,9 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
             duressPlayback = TerminalDuress.attach? { [weak self] data in self?.sessionEvent(.output(data)) }
             #endif
             model.session.start { [weak self] event in self?.sessionEvent(event) }
+            #if DEBUG
+            markAttach("started")
+            #endif
             #if DEBUG
             if model.demoFinalColumns != nil { startSettleProbe() }
             #endif
@@ -1880,6 +1914,9 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
         }
         switch event {
         case .output(let data):
+            #if DEBUG
+            markAttach("out")
+            #endif
             panFrames.output(data.count)
             let isReset = data == Self.mirrorReset
             if isReset {
@@ -1946,6 +1983,9 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
             output.append(alternateScreen: on)
             scheduleOutput()
         case .hostGrid(let columns, let rows):
+            #if DEBUG
+            markAttach("grid")
+            #endif
             // The Mac's shorter grid while the keyboard still rises: it and
             // what follows wait for the keyboard to stop (`replayHold`).
             _ = replayHold.arrived(event, isTUI: model.isTUI, heldRows: tuiGridHold.heldRows, pageRows: tuiRows)
@@ -2141,6 +2181,9 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
                     transform = nil
                 }
                 let raw = data.count
+                #if DEBUG
+                markAttach("fed")
+                #endif
                 surface.feed(data, transform: transform) { [weak self] in
                     guard let self else { return }
                     self.measured("output-batch") { self.outputProcessed(raw) }
@@ -2629,6 +2672,12 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
         TerminalBenchProbe.shared?.outputProcessed(raw)
         #endif
         let replayDone = replayGate.parsed(raw)
+        #if DEBUG
+        markAttach("parsed")
+        #endif
+        #if DEBUG
+        if replayDone { markAttach("replayed") }
+        #endif
         finder.outputArrived()
         if replayGate.isReplaying {
             // A reset's replay is still being fed: no layout, no frame swap
@@ -2870,6 +2919,9 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
         // The new grid is presented: the area takes its rows in this pass,
         // with the still's removal (one commit).
         if areaSwapPending { swapArea() }
+        #if DEBUG
+        if freezeView != nil { markAttach("unfrozen") }
+        #endif
         freezeView?.removeFromSuperview()
         freezeView = nil
         freezeBatches = 0
@@ -3586,6 +3638,9 @@ final class TerminalViewController: UIViewController, UIScrollViewDelegate {
 
 
     private func applyMode(tui: Bool) {
+        #if DEBUG
+        if tui { markAttach("tui") }
+        #endif
         presentedRows = nil
         steadyViewport = nil
         // Moving the surface to another superview resigns first responder:

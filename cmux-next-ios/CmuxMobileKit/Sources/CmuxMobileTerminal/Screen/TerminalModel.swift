@@ -674,6 +674,8 @@ public final class TerminalModel {
     /// DEBUG: posted when the terminal surface takes a key from the system keyboard
     /// (the keyboard pin trace's `ev=keyAccepted`, the motion bench's time to interactive).
     public static let debugKeyAccepted = Notification.Name("cmux.debug.terminal.keyAccepted")
+    /// DEBUG: the first attach's stages in ms since the page loaded (`TerminalViewController.markAttach`).
+    public internal(set) var attachTimeline = ""
     /// DEBUG: the terminal demo driver's last step (`TerminalDemoDriver`).
     var demoNote = "start"
     /// DEBUG: the grid columns the full-screen app ends at (the mock Mac's
