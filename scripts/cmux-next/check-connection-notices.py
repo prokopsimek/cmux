@@ -130,8 +130,10 @@ BOUND_COPIES: tuple[tuple[str, str, int], ...] = (
 # A person action on the same unit.
 PERSON_ACTIONS = re.compile(
     r"(\bonClick\s*=|\bonPress\s*=|<Button\b|<button\b|\bonAction\b|\bprimaryAction\b"  # web
-    # A web component the unit draws whose name says it is a button (`<ConnectButton onConnect={...} />`).
-    r"|<[A-Z]\w*Button\b"
+    # A web component the unit draws whose name says it is a button and that it hands a handler
+    # (`<ConnectButton onConnect={...} />`). A bare `<MarkButton />` is no action by its name alone: one declared
+    # or imported here counts only when it acts itself (drawn_actions).
+    r"|<[A-Z]\w*Button\b[^>]*?\bon[A-Z]\w*\s*="
     r"|\bButton\s*[({]|\bNSButton\b|\.onTapGesture\b|\baddAction\b|#selector\(|\bUIAction\b|\.swipeActions\b"  # Swift
     r"|\baction:\s*\{|\bactions:\s*\[|\baction:\s*\."
     # A Swift model that names the person's action for its state (`var action: Action?`), drawn by a view.
