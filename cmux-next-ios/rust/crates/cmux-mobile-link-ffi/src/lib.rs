@@ -47,6 +47,7 @@ mod terminal_fit;
 mod terminal_prediction;
 mod terminal_projection;
 mod window_layout;
+mod workspace_row_actions;
 
 pub use auto_chats::{
     AutoChat, AutoChatError, AutoChats, AutoHttp, AutoHttpError, AutoHttpReply, AutoHttpRequest,
@@ -89,6 +90,10 @@ pub use terminal_fit::{
 pub use terminal_prediction::{PredictedGlyph, PredictionLayout, TerminalPrediction};
 pub use terminal_projection::{ProjectionSegment, ProjectionStats, TerminalProjection};
 pub use window_layout::{WindowLayout, overview_columns, window_layout};
+pub use workspace_row_actions::{
+    WorkspaceRowFacts, WorkspaceRowPlacement, workspace_edge_anchor, workspace_merge_targets,
+    workspace_row_placements,
+};
 
 uniffi::setup_scaffolding!();
 
