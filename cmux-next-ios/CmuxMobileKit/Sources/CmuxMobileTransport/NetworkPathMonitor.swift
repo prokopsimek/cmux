@@ -42,6 +42,11 @@ public struct NetworkPathFilter: Sendable {
         guard started, wasDown || previous != signature else { return nil }
         return .changed(signature)
     }
+
+    /// Red run: the old signature (every interface, gateways as listed).
+    public static func signature(interfaces: [String], gateways: [String]) -> String {
+        "\(interfaces.joined(separator: ",")) via \(gateways.joined(separator: ","))"
+    }
 }
 
 #if canImport(Network)
