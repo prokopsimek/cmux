@@ -1,0 +1,7 @@
+Build complete! (2.04s)
+Test Case '-[BonsplitTests.ForkSplitTests testIndependentPaneIndicators]' started.
+Test Case '-[BonsplitTests.ForkSplitTests testIndependentPaneIndicators]' passed (0.579 seconds).
+Test Case '-[BonsplitTests.TabStatusIndicatorTests testStatusIndicatorRoundTripsAndSurvivesTabMove]' started.
+Test Case '-[BonsplitTests.TabStatusIndicatorTests testStatusIndicatorRoundTripsAndSurvivesTabMove]' passed (0.000 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.580 (0.580) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.580 (0.587) seconds
